@@ -4967,51 +4967,41 @@ empty string instead, and then run <a>set text content</a> with <a>this</a> and 
 <div algorithm>
 <p>The <dfn method for=Node><code>normalize()</code></dfn> method steps are to run these steps for
 each <a for=tree>descendant</a> <a>exclusive <code>Text</code> node</a> <var>node</var> of
-<a>this</a>:
+<a>this</a>, in <a>tree order</a>:
 
 <ol>
- <li><p>Let <var>length</var> be <var>node</var>'s <a for=Node>length</a>.
+ <li><p>If <var>node</var> is <a for=Node>empty</a>, then <a for=/>remove</a> <var>node</var> and
+ <a for=iteration>continue</a>.
 
- <li><p>If <var>length</var> is zero, then <a for=/>remove</a> <var>node</var> and continue with the
- next <a>exclusive <code>Text</code> node</a>, if any.
+ <li><p>Let <var>previousSibling</var> be <var>node</var>'s <a>previous sibling</a>.
 
- <li><p>Let <var>data</var> be the <a for=string>concatenation</a> of the
- <a for=CharacterData>data</a> of <var>node</var>'s
- <a>contiguous exclusive <code>Text</code> nodes</a> (excluding itself), in <a>tree order</a>.
+ <li><p>If <var>previousSibling</var> is not an <a>exclusive <code>Text</code> node</a>, then
+ <a for=iteration>continue</a>.
 
- <li><p><a>Replace data</a> of <var>node</var> with <var>length</var>, 0, and <var>data</var>.
+ <li><p>Let <var>length</var> be <var>previousSibling</var>'s <a for=Node>length</a>.
 
- <li><p>Let <var>currentNode</var> be <var>node</var>'s <a for=tree>next sibling</a>.
+ <li><p><a>Replace data</a> of <var>previousSibling</var> with <var>length</var>, 0, and
+ <var>node</var>'s <a for=CharacterData>data</a>.
 
- <li>
-  <p>While <var>currentNode</var> is an <a>exclusive <code>Text</code> node</a>:
+ <li><p>For each <a>live range</a> whose <a for=range>start node</a> is <var>node</var>, set its
+ <a for=range>start</a> to (<var>previousSibling</var>, <var>length</var> + its
+ <a for=range>start offset</a>).
 
-  <ol>
-   <li><p>For each <a>live range</a> whose <a for=range>start node</a> is <var>currentNode</var>:
-   add <var>length</var> to its <a for=range>start offset</a> and set its
-   <a for=range>start node</a> to <var>node</var>.
+ <li><p>For each <a>live range</a> whose <a for=range>end node</a> is <var>node</var>, set its
+ <a for=range>end</a> to (<var>previousSibling</var>, <var>length</var> + its
+ <a for=range>end offset</a>).
 
-   <li><p>For each <a>live range</a> whose <a for=range>end node</a> is <var>currentNode</var>: add
-   <var>length</var> to its <a for=range>end offset</a> and set its <a for=range>end node</a> to
-   <var>node</var>.
+ <li><p>For each <a>live range</a> whose <a for=range>start node</a> is <var>node</var>'s
+ <a for=tree>parent</a> and <a for=range>start offset</a> is <var>node</var>'s
+ <a for=tree>index</a>, set its <a for=range>start</a> to (<var>previousSibling</var>,
+ <var>length</var>).
 
-   <li><p>For each <a>live range</a> whose <a for=range>start node</a> is <var>currentNode</var>'s
-   <a for=tree>parent</a> and <a for=range>start offset</a> is <var>currentNode</var>'s
-   <a for=tree>index</a>: set its <a for=range>start node</a> to <var>node</var> and its
-   <a for=range>start offset</a> to <var>length</var>.
+ <li><p>For each <a>live range</a> whose <a for=range>end node</a> is <var>node</var>'s
+ <a for=tree>parent</a> and <a for=range>end offset</a> is <var>node</var>'s
+ <a for=tree>index</a>, set its <a for=range>end</a> to (<var>previousSibling</var>,
+ <var>length</var>).
 
-   <li><p>For each <a>live range</a> whose <a for=range>end node</a> is <var>currentNode</var>'s
-   <a for=tree>parent</a> and <a for=range>end offset</a> is <var>currentNode</var>'s
-   <a for=tree>index</a>: set its <a for=range>end node</a> to <var>node</var> and its
-   <a for=range>end offset</a> to <var>length</var>.
-
-   <li><p>Add <var>currentNode</var>'s <a for=Node>length</a> to <var>length</var>.
-
-   <li><p>Set <var>currentNode</var> to its <a for=tree>next sibling</a>.
-  </ol>
-
- <li><p><a for=/>Remove</a> <var>node</var>'s <a>contiguous exclusive <code>Text</code> nodes</a>
- (excluding itself), in <a>tree order</a>.
+ <li><p><a for=/>Remove</a> <var>node</var>.
 </ol>
 </div>
 
