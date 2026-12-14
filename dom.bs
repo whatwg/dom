@@ -10642,11 +10642,19 @@ necessarily correspond to its <a for=range>start offset</a> and <a for=range>end
 
 <p>{{OpaqueRange}} objects do not expose methods to directly change their <a>boundary points</a> or
 their <a for=OpaqueRange>exposed start offset</a> and <a for=OpaqueRange>exposed end offset</a>.
-Their <a>boundary points</a> are updated as part of the <a>node tree</a> mutation algorithms. The
-<a lt="other applicable specifications">specification</a> creating an <a>opaque range</a> defines
-the meaning of its <a for=OpaqueRange>exposed start offset</a> and
-<a for=OpaqueRange>exposed end offset</a>, and how they are updated. It must ensure that the
-exposed offsets are equal if and only if the <a>opaque range</a> is <a for=range>collapsed</a>.
+Their <a>boundary points</a> are updated as part of the <a>node tree</a> mutation algorithms. Other
+changes are made by whoever created the <a>opaque range</a>:
+
+<ul>
+ <li><p>The <a lt="other applicable specifications">specification</a> creating an
+ <a>opaque range</a> defines the meaning of its <a for=OpaqueRange>exposed start offset</a> and
+ <a for=OpaqueRange>exposed end offset</a>, and how they are updated. It must ensure that the
+ exposed offsets are equal if and only if the <a>opaque range</a> is <a for=range>collapsed</a>.
+
+ <li><p>An <a>opaque range</a> created through an {{OpaqueRangeController}} object is changed by
+ web developers through that object. Its <a for=OpaqueRange>exposed start offset</a> and
+ <a for=OpaqueRange>exposed end offset</a> mean whatever the web developer decides.
+</ul>
 
 <div algorithm>
 <p>To <dfn export>create an opaque range</dfn> given <var>start</var> (a <a>boundary point</a>),
@@ -10697,6 +10705,211 @@ are to return true if <var>range</var>'s <a for=OpaqueRange>exposed start offset
 
 <p class=note>The <code>getClientRects()</code> and <code>getBoundingClientRect()</code> methods of
 {{OpaqueRange}} are defined in other specifications. [[CSSOM-VIEW]]
+
+
+<h3 id=interface-opaquerangecontroller>Interface {{OpaqueRangeController}}</h3>
+
+<pre class=idl>
+[Exposed=Window]
+interface OpaqueRangeController {
+  constructor();
+
+  [SameObject] readonly attribute OpaqueRange range;
+
+  readonly attribute Node startContainer;
+  readonly attribute unsigned long startOffset;
+  readonly attribute Node endContainer;
+  readonly attribute unsigned long endOffset;
+  readonly attribute boolean collapsed;
+
+  undefined setStart(Node node, unsigned long offset, unsigned long exposedOffset);
+  undefined setEnd(Node node, unsigned long offset, unsigned long exposedOffset);
+};
+</pre>
+
+<p>An {{OpaqueRangeController}} object allows web developers to create an <a>opaque range</a> and
+change it later, while only giving out the <a>opaque range</a>. For instance, a custom element can
+give out an <a>opaque range</a> that represents content in its <a for=/>shadow tree</a>.
+
+<dl class=domintro>
+ <dt><code><var>controller</var> = new <a constructor>OpaqueRangeController()</a></code>
+ <dd>Returns a new <var>controller</var> whose {{OpaqueRangeController/range}} is a new
+ {{OpaqueRange}} object.
+
+ <dt><code><var ignore>range</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>range</a></code>
+ <dd>Returns the {{OpaqueRange}} object associated with <var>controller</var>.
+
+ <dt><code><var ignore>node</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>startContainer</a></code>
+ <dd>Returns the <a for=range>start node</a> of <var>controller</var>'s
+ {{OpaqueRangeController/range}}.
+
+ <dt><code><var ignore>offset</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>startOffset</a></code>
+ <dd>Returns the <a for=range>start offset</a> of <var>controller</var>'s
+ {{OpaqueRangeController/range}}. This is not necessarily what the range's
+ {{AbstractRange/startOffset}} getter returns.
+
+ <dt><code><var ignore>node</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>endContainer</a></code>
+ <dd>Returns the <a for=range>end node</a> of <var>controller</var>'s
+ {{OpaqueRangeController/range}}.
+
+ <dt><code><var ignore>offset</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>endOffset</a></code>
+ <dd>Returns the <a for=range>end offset</a> of <var>controller</var>'s
+ {{OpaqueRangeController/range}}. This is not necessarily what the range's
+ {{AbstractRange/endOffset}} getter returns.
+
+ <dt><code><var ignore>collapsed</var> = <var>controller</var> . <a attribute for=OpaqueRangeController>collapsed</a></code>
+ <dd>Returns true if <var>controller</var>'s {{OpaqueRangeController/range}} is
+ <a for=range>collapsed</a>; otherwise false. This is not necessarily what the range's
+ {{AbstractRange/collapsed}} getter returns.
+
+ <dt><code><var>controller</var> . <a method for=OpaqueRangeController lt=setStart()>setStart</a>(<var>node</var>, <var>offset</var>,
+ <var>exposedOffset</var>)</code>
+ <dd>Sets the start of <var>controller</var>'s {{OpaqueRangeController/range}} to the
+ <a>boundary point</a> (<var>node</var>, <var>offset</var>), and what its
+ {{AbstractRange/startOffset}} getter returns to <var>exposedOffset</var>.
+
+ <dt><code><var>controller</var> . <a method for=OpaqueRangeController lt=setEnd()>setEnd</a>(<var>node</var>, <var>offset</var>,
+ <var>exposedOffset</var>)</code>
+ <dd>Sets the end of <var>controller</var>'s {{OpaqueRangeController/range}} to the
+ <a>boundary point</a> (<var>node</var>, <var>offset</var>), and what its
+ {{AbstractRange/endOffset}} getter returns to <var>exposedOffset</var>.
+</dl>
+
+<p>An {{OpaqueRangeController}} object has an associated
+<dfn export for=OpaqueRangeController>controlled range</dfn> (an <a>opaque range</a>).
+
+<div algorithm>
+<p>The
+<dfn constructor for=OpaqueRangeController lt="OpaqueRangeController()"><code>new OpaqueRangeController()</code></dfn>
+constructor steps are:
+
+<ol>
+ <li><p>Let <var>document</var> be the <a>current global object</a>'s
+ <a>associated <code>Document</code></a>.
+
+ <li><p>Set <a>this</a>'s <a for=OpaqueRangeController>controlled range</a> to the result of
+ <a>creating an opaque range</a> given (<var>document</var>, 0), (<var>document</var>, 0),
+ 0, and 0.
+</ol>
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>range</code></dfn> getter steps are to return
+<a>this</a>'s <a for=OpaqueRangeController>controlled range</a>.
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>startContainer</code></dfn> getter steps are
+to return <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>'s
+<a for=range>start node</a>.
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>startOffset</code></dfn> getter steps are to
+return <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>'s
+<a for=range>start offset</a>.
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>endContainer</code></dfn> getter steps are to
+return <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>'s <a for=range>end node</a>.
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>endOffset</code></dfn> getter steps are to
+return <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>'s
+<a for=range>end offset</a>.
+</div>
+
+<div algorithm>
+<p>The <dfn attribute for=OpaqueRangeController><code>collapsed</code></dfn> getter steps are to
+return true if <a>this</a>'s <a for=OpaqueRangeController>controlled range</a> is
+<a for=range>collapsed</a>; otherwise false.
+</div>
+
+<div algorithm>
+<p>The
+<dfn method for=OpaqueRangeController><code>setStart(<var>node</var>, <var>offset</var>, <var>exposedOffset</var>)</code></dfn>
+method steps are:
+
+<ol>
+ <li><p>Let <var>range</var> be <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>.
+
+ <li><p><a>Set the start</a> of <var>range</var> to <a>boundary point</a>
+ (<var>node</var>, <var>offset</var>).
+
+ <li><p>If <var>exposedOffset</var> is greater than <var>range</var>'s
+ <a for=OpaqueRange>exposed end offset</a>, then set <var>range</var>'s
+ <a for=OpaqueRange>exposed end offset</a> to <var>exposedOffset</var>.
+
+ <li><p>Set <var>range</var>'s <a for=OpaqueRange>exposed start offset</a> to
+ <var>exposedOffset</var>.
+</ol>
+</div>
+
+<div algorithm>
+<p>The
+<dfn method for=OpaqueRangeController><code>setEnd(<var>node</var>, <var>offset</var>, <var>exposedOffset</var>)</code></dfn>
+method steps are:
+
+<ol>
+ <li><p>Let <var>range</var> be <a>this</a>'s <a for=OpaqueRangeController>controlled range</a>.
+
+ <li><p><a>Set the end</a> of <var>range</var> to <a>boundary point</a>
+ (<var>node</var>, <var>offset</var>).
+
+ <li><p>If <var>exposedOffset</var> is less than <var>range</var>'s
+ <a for=OpaqueRange>exposed start offset</a>, then set <var>range</var>'s
+ <a for=OpaqueRange>exposed start offset</a> to <var>exposedOffset</var>.
+
+ <li><p>Set <var>range</var>'s <a for=OpaqueRange>exposed end offset</a> to
+ <var>exposedOffset</var>.
+</ol>
+</div>
+
+<p class=note>As with {{Range}} objects, setting the start can also move the end, and vice versa.
+The exposed offsets are adjusted independently of the <a>boundary points</a>, such that the
+<a for=OpaqueRange>exposed start offset</a> is never greater than the
+<a for=OpaqueRange>exposed end offset</a>.
+
+<p class=note>The <a>node tree</a> mutation algorithms update the <a>boundary points</a> of an
+{{OpaqueRangeController}} object's <a for=OpaqueRangeController>controlled range</a>, but not its
+<a for=OpaqueRange>exposed start offset</a> and <a for=OpaqueRange>exposed end offset</a>. Web
+developers are responsible for updating those as needed, e.g., right after they mutate the
+<a>node tree</a> themselves or from a {{MutationObserver}} callback.
+
+<div class=example id=example-opaquerangecontroller>
+ <p>A custom element can use an {{OpaqueRangeController}} object to give out a range over content in
+ its <a for=/>shadow tree</a> without exposing the <a for=/>nodes</a> involved. Here the range's
+ {{AbstractRange/startOffset}} and {{AbstractRange/endOffset}} are word indices:
+
+ <pre><code class=lang-javascript>
+class WordList extends HTMLElement {
+  #shadowRoot;
+
+  constructor() {
+    super();
+    this.#shadowRoot = this.attachShadow({ mode: "closed" });
+    this.#shadowRoot.innerHTML =
+      "&lt;span>red&lt;/span> &lt;span>green&lt;/span> &lt;span>blue&lt;/span>";
+  }
+
+  createWordRange(index) {
+    const text = this.#shadowRoot.querySelectorAll("span")[index].firstChild;
+    const controller = new OpaqueRangeController();
+    controller.setStart(text, 0, index);
+    controller.setEnd(text, text.length, index + 1);
+    return controller.range;
+  }
+}
+customElements.define("word-list", WordList);
+</code></pre>
+
+ <p>Code using the element can, e.g., highlight a word using the range returned by
+ <code>createWordRange()</code>, but cannot get to the {{Text}} <a for=/>node</a> it represents. To
+ change the range later, the element would hold on to <code>controller</code> and call its
+ {{OpaqueRangeController/setStart()}} and {{OpaqueRangeController/setEnd()}} methods again.
+</div>
 
 
 
