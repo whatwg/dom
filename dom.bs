@@ -6013,7 +6013,8 @@ method steps are to return the <a>list of elements with class names <var>classNa
  <dt><code><var>element</var> = <var>document</var> . <a method for=Document lt=createElementNS()>createElementNS(namespace, qualifiedName [, options])</a></code>
 
  <dd>
-  <p>Returns an <a for=/>element</a> with <a for=Element>namespace</a> <var>namespace</var>. Its
+  <p>Returns an <a for=/>element</a> with <a for=Element>namespace</a> <var>namespace</var>, treating
+  the empty string as null. Its
   <a for=Element>namespace prefix</a> will be everything before U+003A (:) in
   <var>qualifiedName</var> or null. Its <a for=Element>local name</a> will be everything after
   U+003A (:) in <var>qualifiedName</var> or <var>qualifiedName</var>.
@@ -6033,7 +6034,7 @@ method steps are to return the <a>list of elements with class names <var>classNa
 
   <ul>
    <li><a for=Element>Namespace prefix</a>
-   is non-null and <var>namespace</var> is the empty string.
+   is non-null and <var>namespace</var> is null or the empty string.
    <li><a for=Element>Namespace prefix</a>
    is "<code>xml</code>" and <var>namespace</var> is not the
    <a>XML namespace</a>.
@@ -6059,8 +6060,13 @@ method steps are to return the <a>list of elements with class names <var>classNa
  whose <a for=CharacterData>data</a> is <var>data</var>.
 
  <dt><code><var ignore>text</var> = <var>document</var> . {{createCDATASection(data)}}</code>
- <dd>Returns a {{CDATASection}} <a for=/>node</a> whose <a for=CharacterData>data</a> is
- <var>data</var>.
+ <dd>
+  <p>Returns a {{CDATASection}} <a for=/>node</a> whose <a for=CharacterData>data</a> is
+  <var>data</var>.
+  <p>Throws a "{{NotSupportedError!!exception}}" {{DOMException}} if <var>document</var> is an
+  <a>HTML document</a>.
+  <p>Otherwise, throws an "{{InvalidCharacterError!!exception}}" {{DOMException}} if
+  <var>data</var> contains "<code>]]></code>".
 
  <dt><code><var ignore>comment</var> = <var>document</var> . {{createComment(data)}}</code>
  <dd>Returns a {{Comment}} <a for=/>node</a> whose <a for=CharacterData>data</a> is <var>data</var>.
